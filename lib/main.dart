@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'routes.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: 'https://uxleyrgvfttymmwwltqk.supabase.co',
+    anonKey: 'sb_publishable_AAfRDLkyYQY0dPazI0wRmA_of6o91k8',
+  );
+
   runApp(const MyApp());
 }
 

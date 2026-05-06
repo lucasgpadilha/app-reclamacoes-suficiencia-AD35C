@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../routes.dart';
+import '../viewmodels/auth_view_model.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -12,13 +13,14 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _senhaController = TextEditingController();
+  final _viewModel = AuthViewModel();
   bool _obscurePassword = true;
-  bool _isLoading = false;
 
   @override
   void dispose() {
     _emailController.dispose();
     _senhaController.dispose();
+    _viewModel.dispose();
     super.dispose();
   }
 
@@ -39,28 +41,48 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
-    // TODO integrar com supabase
-    context.go(Routes.solicitations);
+    final success = await _viewModel.login(email, senha);
+
+    if (!mounted) return;
+
+    if (success) {
+      context.go(Routes.solicitations);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_viewModel.errorMessage ?? 'Erro ao fazer login'),
+          backgroundColor: Colors.red.shade700,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          margin: EdgeInsets.all(16),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Color(0xFFF5F5F5),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _buildHeader(),
-              SizedBox(height: 40),
-              _buildEmailField(),
-              SizedBox(height: 16),
-              _buildSenhaField(),
-              SizedBox(height: 32),
-              _buildEntrarButton(),
-            ],
+      body: ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) => Center(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.symmetric(horizontal: 32),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _buildHeader(),
+                SizedBox(height: 40),
+                _buildEmailField(),
+                SizedBox(height: 16),
+                _buildSenhaField(),
+                SizedBox(height: 32),
+                _buildEntrarButton(),
+                SizedBox(height: 12),
+                _buildCadastrarButton(),
+              ],
+            ),
           ),
         ),
       ),
@@ -143,7 +165,7 @@ class _LoginPageState extends State<LoginPage> {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
-        onPressed: _isLoading ? null : _entrar,
+        onPressed: _viewModel.isLoading ? null : _entrar,
         style: ElevatedButton.styleFrom(
           backgroundColor: Color(0xFF1A237E),
           foregroundColor: Colors.white,
@@ -153,8 +175,38 @@ class _LoginPageState extends State<LoginPage> {
             borderRadius: BorderRadius.circular(12),
           ),
         ),
+        child: _viewModel.isLoading
+            ? SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2.5,
+                ),
+              )
+            : Text(
+                'Entrar',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildCadastrarButton() {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton(
+        onPressed: () => context.push(Routes.register),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: Color(0xFF1A237E),
+          padding: EdgeInsets.symmetric(vertical: 16),
+          side: BorderSide(color: Color(0xFF1A237E)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
         child: Text(
-          'Entrar',
+          'Cadastrar-se',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
       ),

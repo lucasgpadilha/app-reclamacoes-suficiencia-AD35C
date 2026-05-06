@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/solicitation.dart';
+import '../models/comment.dart';
 
 class SolicitationRepository {
   final _supabase = Supabase.instance.client;
@@ -13,6 +14,18 @@ class SolicitationRepository {
         .order('created_at');
 
     return (data as List).map((e) => Solicitation.fromMap(e)).toList();
+  }
+
+  // busca uma solicitação pelo id
+  Future<Solicitation?> fetchById(String id) async {
+    final data = await _supabase
+        .from('solicitations')
+        .select()
+        .eq('id', id)
+        .maybeSingle();
+
+    if (data == null) return null;
+    return Solicitation.fromMap(data);
   }
 
   // cria nova solicitação
@@ -36,5 +49,17 @@ class SolicitationRepository {
         .getPublicUrl(path);
 
     return url;
+  }
+
+  // --- Comentários ---
+
+  Future<List<Comment>> fetchComments(String solicitationId) async {
+    final data = await _supabase
+        .from('comments')
+        .select()
+        .eq('solicitation_id', solicitationId)
+        .order('created_at');
+
+    return (data as List).map((e) => Comment.fromMap(e)).toList();
   }
 }

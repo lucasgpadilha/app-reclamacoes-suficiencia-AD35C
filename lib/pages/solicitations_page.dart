@@ -135,8 +135,12 @@ class _SolicitationsPageState extends State<SolicitationsPage> {
           return SolicitationCard(
             title: solicitation.title,
             date: _formatDate(solicitation.createdAt),
-            onTap: () {
-              // TODO navegar pra detalhes
+            onTap: () async {
+              await context.push(
+                Routes.solicitationDetail,
+                extra: solicitation.id,
+              );
+              _viewModel.loadSolicitations();
             },
           );
         },

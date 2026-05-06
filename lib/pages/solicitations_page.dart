@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../routes.dart';
+import '../repositories/solicitation_repository.dart';
+import '../viewmodels/solicitations_view_model.dart';
+import '../widgets/solicitation_card.dart';
 
 class SolicitationsPage extends StatefulWidget {
   const SolicitationsPage({super.key});
@@ -10,6 +13,21 @@ class SolicitationsPage extends StatefulWidget {
 }
 
 class _SolicitationsPageState extends State<SolicitationsPage> {
+  late SolicitationsViewModel _viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel = SolicitationsViewModel(SolicitationRepository());
+    _viewModel.loadSolicitations();
+  }
+
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -24,12 +42,50 @@ class _SolicitationsPageState extends State<SolicitationsPage> {
           IconButton(
             icon: Icon(Icons.add),
             onPressed: () {
-              // TODO tela nova solicitação
+              // TODO navegar pra tela nova solicitação
             },
           ),
         ],
       ),
-      body: _buildEmptyState(),
+      body: ListenableBuilder(
+        listenable: _viewModel,
+        builder: (context, _) {
+          if (_viewModel.isLoading) {
+            return Center(
+              child: CircularProgressIndicator(
+                color: Color(0xFF1A237E),
+              ),
+            );
+          }
+
+          if (_viewModel.error != null) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.error_outline, size: 48, color: Colors.red.shade300),
+                  SizedBox(height: 16),
+                  Text(
+                    _viewModel.error!,
+                    style: TextStyle(color: Colors.grey.shade600, fontSize: 16),
+                  ),
+                  SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () => _viewModel.loadSolicitations(),
+                    child: Text('Tentar novamente'),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          if (_viewModel.solicitations.isEmpty) {
+            return _buildEmptyState();
+          }
+
+          return _buildList();
+        },
+      ),
     );
   }
 
@@ -63,5 +119,30 @@ class _SolicitationsPageState extends State<SolicitationsPage> {
         ],
       ),
     );
+  }
+
+  Widget _buildList() {
+    return RefreshIndicator(
+      onRefresh: () => _viewModel.loadSolicitations(),
+      color: Color(0xFF1A237E),
+      child: ListView.builder(
+        padding: EdgeInsets.symmetric(vertical: 8),
+        itemCount: _viewModel.solicitations.length,
+        itemBuilder: (context, index) {
+          final solicitation = _viewModel.solicitations[index];
+          return SolicitationCard(
+            title: solicitation.title,
+            date: _formatDate(solicitation.createdAt),
+            onTap: () {
+              // TODO navegar pra detalhes
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
   }
 }

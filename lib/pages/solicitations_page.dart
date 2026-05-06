@@ -41,8 +41,10 @@ class _SolicitationsPageState extends State<SolicitationsPage> {
         actions: [
           IconButton(
             icon: Icon(Icons.add),
-            onPressed: () {
-              // TODO navegar pra tela nova solicitação
+            onPressed: () async {
+              await context.push(Routes.newSolicitation);
+              // recarrega a lista quando volta
+              _viewModel.loadSolicitations();
             },
           ),
         ],

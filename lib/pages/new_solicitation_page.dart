@@ -1,5 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../repositories/solicitation_repository.dart';
 import '../models/solicitation.dart';
@@ -16,6 +19,7 @@ class _NewSolicitationPageState extends State<NewSolicitationPage> {
   final _descriptionController = TextEditingController();
   final _repository = SolicitationRepository();
 
+  File? _photo;
   bool _isSaving = false;
 
   @override
@@ -23,6 +27,43 @@ class _NewSolicitationPageState extends State<NewSolicitationPage> {
     _titleController.dispose();
     _descriptionController.dispose();
     super.dispose();
+  }
+
+  Future<void> _tirarFoto() async {
+    final picker = ImagePicker();
+    final image = await picker.pickImage(
+      source: ImageSource.camera,
+      maxWidth: 1024,
+      maxHeight: 1024,
+      imageQuality: 80,
+    );
+
+    if (image != null) {
+      setState(() {
+        _photo = File(image.path);
+      });
+    }
+  }
+
+  Future<Position> _pegarLocalizacao() async {
+    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      throw Exception('Serviço de localização desabilitado');
+    }
+
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        throw Exception('Permissão de localização negada');
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      throw Exception('Permissão de localização permanentemente negada');
+    }
+
+    return await Geolocator.getCurrentPosition();
   }
 
   Future<void> _cadastrar() async {
@@ -42,6 +83,19 @@ class _NewSolicitationPageState extends State<NewSolicitationPage> {
       return;
     }
 
+    if (_photo == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Tire uma foto para cadastrar a solicitação'),
+          backgroundColor: Colors.red.shade700,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          margin: EdgeInsets.all(16),
+        ),
+      );
+      return;
+    }
+
     setState(() => _isSaving = true);
 
     try {
@@ -50,14 +104,19 @@ class _NewSolicitationPageState extends State<NewSolicitationPage> {
         throw Exception('Faça login novamente para cadastrar');
       }
 
+      // pega localização atual
+      final position = await _pegarLocalizacao();
+
+      final photoUrl = await _repository.uploadPhoto(user.id, _photo!);
       final userName = user.userMetadata?['nome'] ?? user.email ?? 'Anônimo';
 
       final solicitation = Solicitation(
         id: '', // gerado pelo supabase
         title: title,
         description: description,
-        latitude: 0.0, // TODO pegar localização real
-        longitude: 0.0,
+        photoUrl: photoUrl,
+        latitude: position.latitude,
+        longitude: position.longitude,
         userId: user.id,
         userName: userName,
         createdAt: DateTime.now(),
@@ -127,34 +186,7 @@ class _NewSolicitationPageState extends State<NewSolicitationPage> {
             SizedBox(height: 16),
             _buildDescriptionField(),
             SizedBox(height: 24),
-            // TODO adicionar foto e localização
-            Text(
-              'Foto',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF1A237E),
-              ),
-            ),
-            SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  // TODO implementar câmera
-                },
-                icon: Icon(Icons.camera_alt),
-                label: Text('Tirar Foto'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Color(0xFF1A237E),
-                  side: BorderSide(color: Color(0xFF1A237E)),
-                  padding: EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
+            _buildFotoSection(),
             if (_isSaving) ...[
               SizedBox(height: 32),
               Center(
@@ -205,6 +237,51 @@ class _NewSolicitationPageState extends State<NewSolicitationPage> {
         filled: true,
         fillColor: Colors.grey.shade50,
       ),
+    );
+  }
+
+  Widget _buildFotoSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Foto',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF1A237E),
+          ),
+        ),
+        SizedBox(height: 8),
+        if (_photo != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.file(
+              _photo!,
+              height: 200,
+              width: double.infinity,
+              fit: BoxFit.cover,
+            ),
+          ),
+          SizedBox(height: 8),
+        ],
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: _tirarFoto,
+            icon: Icon(Icons.camera_alt),
+            label: Text(_photo != null ? 'Tirar outra foto' : 'Tirar Foto'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Color(0xFF1A237E),
+              side: BorderSide(color: Color(0xFF1A237E)),
+              padding: EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

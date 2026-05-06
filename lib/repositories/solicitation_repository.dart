@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/solicitation.dart';
 
@@ -19,5 +20,21 @@ class SolicitationRepository {
     await _supabase
         .from('solicitations')
         .insert(solicitation.toMap());
+  }
+
+  // upload de foto para o storage
+  Future<String> uploadPhoto(String userId, File file) async {
+    final fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
+    final path = '$userId/$fileName';
+
+    await _supabase.storage
+        .from('solicitation-photos')
+        .upload(path, file);
+
+    final url = _supabase.storage
+        .from('solicitation-photos')
+        .getPublicUrl(path);
+
+    return url;
   }
 }

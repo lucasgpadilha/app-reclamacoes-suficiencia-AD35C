@@ -323,23 +323,61 @@ class _SolicitationDetailPageState extends State<SolicitationDetailPage> {
           ),
         ),
         SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Image.network(
-            _solicitation!.photoUrl!,
-            width: double.infinity,
-            height: 200,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stack) => Container(
+        GestureDetector(
+          onTap: () => _abrirFotoFullscreen(),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.network(
+              _solicitation!.photoUrl!,
+              width: double.infinity,
               height: 200,
-              color: Colors.grey.shade200,
-              child: Center(
-                child: Icon(Icons.broken_image, size: 48, color: Colors.grey),
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stack) => Container(
+                height: 200,
+                color: Colors.grey.shade200,
+                child: Center(
+                  child: Icon(Icons.broken_image, size: 48, color: Colors.grey),
+                ),
               ),
             ),
           ),
         ),
       ],
+    );
+  }
+
+  void _abrirFotoFullscreen() {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: EdgeInsets.zero,
+        child: Stack(
+          children: [
+            Center(
+              child: InteractiveViewer(
+                minScale: 0.5,
+                maxScale: 4.0,
+                child: Image.network(
+                  _solicitation!.photoUrl!,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stack) => Center(
+                    child: Icon(Icons.broken_image, size: 48, color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 40,
+              right: 16,
+              child: IconButton(
+                icon: Icon(Icons.close, color: Colors.white, size: 30),
+                onPressed: () => Navigator.of(ctx).pop(),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

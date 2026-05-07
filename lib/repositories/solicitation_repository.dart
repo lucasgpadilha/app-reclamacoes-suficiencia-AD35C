@@ -11,7 +11,7 @@ class SolicitationRepository {
     final data = await _supabase
         .from('solicitations')
         .select()
-        .order('created_at');
+        .order('created_at', ascending: false);
 
     return (data as List).map((e) => Solicitation.fromMap(e)).toList();
   }

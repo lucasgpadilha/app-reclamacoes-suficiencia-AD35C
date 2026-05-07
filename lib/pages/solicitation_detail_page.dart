@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/solicitation.dart';
 import '../models/comment.dart';
 import '../repositories/solicitation_repository.dart';
@@ -39,6 +40,84 @@ class _SolicitationDetailPageState extends State<SolicitationDetailPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
+    }
+  }
+
+  void _showNewCommentDialog() {
+    final commentController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          'Novo Comentário',
+          style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1A237E)),
+        ),
+        content: TextField(
+          controller: commentController,
+          maxLines: 3,
+          decoration: InputDecoration(
+            hintText: 'Escreva seu comentário...',
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text('Cancelar', style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final text = commentController.text.trim();
+              if (text.isEmpty) return;
+
+              Navigator.of(ctx).pop();
+              await _salvarComentario(text);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Color(0xFF1A237E),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: Text('Salvar'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _salvarComentario(String text) async {
+    final user = Supabase.instance.client.auth.currentUser!;
+    final userName = user.userMetadata?['nome'] ?? user.email ?? 'Anônimo';
+
+    final comment = Comment(
+      id: '',
+      solicitationId: widget.solicitationId,
+      userId: user.id,
+      userName: userName,
+      text: text,
+      createdAt: DateTime.now(),
+    );
+
+    try {
+      await _repository.addComment(comment);
+      _loadData();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erro ao salvar comentário'),
+          backgroundColor: Colors.red.shade700,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          margin: EdgeInsets.all(16),
+        ),
+      );
     }
   }
 
@@ -82,6 +161,11 @@ class _SolicitationDetailPageState extends State<SolicitationDetailPage> {
             ),
           ],
         ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showNewCommentDialog,
+        backgroundColor: Color(0xFF1A237E),
+        child: Icon(Icons.comment, color: Colors.white),
       ),
     );
   }

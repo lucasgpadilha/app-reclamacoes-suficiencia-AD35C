@@ -62,4 +62,10 @@ class SolicitationRepository {
 
     return (data as List).map((e) => Comment.fromMap(e)).toList();
   }
+
+  Future<void> addComment(Comment comment) async {
+    await _supabase
+        .from('comments')
+        .insert(comment.toMap());
+  }
 }

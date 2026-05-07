@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'repositories/solicitation_repository.dart';
+import 'viewmodels/solicitations_view_model.dart';
 import 'routes.dart';
 
 void main() async {
@@ -10,7 +13,16 @@ void main() async {
     anonKey: 'sb_publishable_AAfRDLkyYQY0dPazI0wRmA_of6o91k8',
   );
 
-  runApp(const MyApp());
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => SolicitationsViewModel(SolicitationRepository()),
+        ),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {

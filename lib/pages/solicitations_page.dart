@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../routes.dart';
-import '../repositories/solicitation_repository.dart';
 import '../viewmodels/solicitations_view_model.dart';
 import '../widgets/solicitation_card.dart';
 
@@ -14,23 +14,17 @@ class SolicitationsPage extends StatefulWidget {
 }
 
 class _SolicitationsPageState extends State<SolicitationsPage> {
-  late SolicitationsViewModel _viewModel;
-
   @override
   void initState() {
     super.initState();
-    _viewModel = SolicitationsViewModel(SolicitationRepository());
-    _viewModel.loadSolicitations();
-  }
-
-  @override
-  void dispose() {
-    _viewModel.dispose();
-    super.dispose();
+    // carrega as solicitações quando abre a tela
+    context.read<SolicitationsViewModel>().loadSolicitations();
   }
 
   @override
   Widget build(BuildContext context) {
+    final _viewModel = context.watch<SolicitationsViewModel>();
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Color(0xFF1A237E),
@@ -45,7 +39,7 @@ class _SolicitationsPageState extends State<SolicitationsPage> {
             onPressed: () async {
               await context.push(Routes.newSolicitation);
               // recarrega a lista quando volta
-              _viewModel.loadSolicitations();
+              context.read<SolicitationsViewModel>().loadSolicitations();
             },
           ),
           IconButton(
@@ -58,9 +52,8 @@ class _SolicitationsPageState extends State<SolicitationsPage> {
           ),
         ],
       ),
-      body: ListenableBuilder(
-        listenable: _viewModel,
-        builder: (context, _) {
+      body: Builder(
+        builder: (context) {
           if (_viewModel.isLoading) {
             return Center(
               child: CircularProgressIndicator(
@@ -82,7 +75,7 @@ class _SolicitationsPageState extends State<SolicitationsPage> {
                   ),
                   SizedBox(height: 16),
                   ElevatedButton(
-                    onPressed: () => _viewModel.loadSolicitations(),
+                    onPressed: () => context.read<SolicitationsViewModel>().loadSolicitations(),
                     child: Text('Tentar novamente'),
                   ),
                 ],
@@ -94,7 +87,7 @@ class _SolicitationsPageState extends State<SolicitationsPage> {
             return _buildEmptyState();
           }
 
-          return _buildList();
+          return _buildList(_viewModel);
         },
       ),
     );
@@ -132,7 +125,7 @@ class _SolicitationsPageState extends State<SolicitationsPage> {
     );
   }
 
-  Widget _buildList() {
+  Widget _buildList(SolicitationsViewModel _viewModel) {
     return RefreshIndicator(
       onRefresh: () => _viewModel.loadSolicitations(),
       color: Color(0xFF1A237E),
@@ -148,7 +141,7 @@ class _SolicitationsPageState extends State<SolicitationsPage> {
                 Routes.solicitationDetail,
                 extra: solicitation.id,
               );
-              _viewModel.loadSolicitations();
+              context.read<SolicitationsViewModel>().loadSolicitations();
             },
           );
         },

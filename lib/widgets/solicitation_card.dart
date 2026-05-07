@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
+import '../models/solicitation.dart';
 
 class SolicitationCard extends StatelessWidget {
-  final String title;
-  final String date;
+  final Solicitation solicitation;
   final VoidCallback onTap;
 
   const SolicitationCard({
     super.key,
-    required this.title,
-    required this.date,
+    required this.solicitation,
     required this.onTap,
   });
 
@@ -32,7 +31,7 @@ class SolicitationCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      title,
+                      solicitation.title,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -43,7 +42,7 @@ class SolicitationCard extends StatelessWidget {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      date,
+                      _formatDate(solicitation.createdAt),
                       style: TextStyle(
                         fontSize: 13,
                         color: Colors.grey.shade600,
@@ -61,5 +60,9 @@ class SolicitationCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _formatDate(DateTime date) {
+    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
   }
 }

@@ -35,6 +35,22 @@ class SolicitationRepository {
         .insert(solicitation.toMap());
   }
 
+  // atualiza solicitação existente
+  Future<void> update(String id, Map<String, dynamic> fields) async {
+    await _supabase
+        .from('solicitations')
+        .update(fields)
+        .eq('id', id);
+  }
+
+  // exclui solicitação
+  Future<void> delete(String id) async {
+    await _supabase
+        .from('solicitations')
+        .delete()
+        .eq('id', id);
+  }
+
   // upload de foto para o storage
   Future<String> uploadPhoto(String userId, File file) async {
     final fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
@@ -67,5 +83,12 @@ class SolicitationRepository {
     await _supabase
         .from('comments')
         .insert(comment.toMap());
+  }
+
+  Future<void> deleteComment(String id) async {
+    await _supabase
+        .from('comments')
+        .delete()
+        .eq('id', id);
   }
 }

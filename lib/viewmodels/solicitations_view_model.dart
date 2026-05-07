@@ -30,4 +30,15 @@ class SolicitationsViewModel extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<void> deleteSolicitation(String id) async {
+    try {
+      await _repository.delete(id);
+      _solicitations.removeWhere((s) => s.id == id);
+      notifyListeners();
+    } catch (e) {
+      _error = 'Erro ao excluir solicitação';
+      notifyListeners();
+    }
+  }
 }

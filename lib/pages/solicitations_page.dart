@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../routes.dart';
 import '../repositories/solicitation_repository.dart';
 import '../viewmodels/solicitations_view_model.dart';
@@ -45,6 +46,14 @@ class _SolicitationsPageState extends State<SolicitationsPage> {
               await context.push(Routes.newSolicitation);
               // recarrega a lista quando volta
               _viewModel.loadSolicitations();
+            },
+          ),
+          IconButton(
+            icon: Icon(Icons.logout),
+            onPressed: () async {
+              await Supabase.instance.client.auth.signOut();
+              if (!context.mounted) return;
+              context.go(Routes.login);
             },
           ),
         ],
@@ -133,8 +142,7 @@ class _SolicitationsPageState extends State<SolicitationsPage> {
         itemBuilder: (context, index) {
           final solicitation = _viewModel.solicitations[index];
           return SolicitationCard(
-            title: solicitation.title,
-            date: _formatDate(solicitation.createdAt),
+            solicitation: solicitation,
             onTap: () async {
               await context.push(
                 Routes.solicitationDetail,
@@ -146,9 +154,5 @@ class _SolicitationsPageState extends State<SolicitationsPage> {
         },
       ),
     );
-  }
-
-  String _formatDate(DateTime date) {
-    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
   }
 }

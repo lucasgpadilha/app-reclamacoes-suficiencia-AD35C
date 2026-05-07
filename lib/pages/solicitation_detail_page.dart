@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/solicitation.dart';
 import '../models/comment.dart';
 import '../repositories/solicitation_repository.dart';
+import '../routes.dart';
 
 class SolicitationDetailPage extends StatefulWidget {
   final String solicitationId;
@@ -41,6 +42,12 @@ class _SolicitationDetailPageState extends State<SolicitationDetailPage> {
       if (!mounted) return;
       setState(() => _isLoading = false);
     }
+  }
+
+  bool get _isOwner {
+    final currentUser = Supabase.instance.client.auth.currentUser;
+    if (currentUser == null || _solicitation == null) return false;
+    return currentUser.id == _solicitation!.userId;
   }
 
   void _showNewCommentDialog() {
@@ -121,6 +128,68 @@ class _SolicitationDetailPageState extends State<SolicitationDetailPage> {
     }
   }
 
+  void _confirmarExclusao() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          'Excluir solicitação?',
+          style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1A237E)),
+        ),
+        content: Text('Essa ação não pode ser desfeita.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text('Cancelar', style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              // verificacao extra de ownership
+              if (!_isOwner) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Você não pode excluir essa solicitação'),
+                    backgroundColor: Colors.red.shade700,
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    margin: EdgeInsets.all(16),
+                  ),
+                );
+                return;
+              }
+              try {
+                await _repository.delete(widget.solicitationId);
+                if (!mounted) return;
+                context.pop();
+              } catch (e) {
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Erro ao excluir: ${e.toString()}'),
+                    backgroundColor: Colors.red.shade700,
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    margin: EdgeInsets.all(16),
+                  ),
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red.shade700,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: Text('Excluir'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -180,6 +249,22 @@ class _SolicitationDetailPageState extends State<SolicitationDetailPage> {
             onPressed: () => context.pop(),
           ),
           Spacer(),
+          if (_isOwner) ...[
+            IconButton(
+              icon: Icon(Icons.edit, color: Color(0xFF1A237E)),
+              onPressed: () async {
+                final edited = await context.push(
+                  Routes.editSolicitation,
+                  extra: _solicitation,
+                );
+                if (edited == true) _loadData();
+              },
+            ),
+            IconButton(
+              icon: Icon(Icons.delete, color: Colors.red.shade700),
+              onPressed: _confirmarExclusao,
+            ),
+          ],
         ],
       ),
     );
